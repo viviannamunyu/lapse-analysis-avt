@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 from src.config import load_config
 from src.ingest import ingest_all
+from src.manifest import build_manifest
 from src.reporting import quarterly_report, segment_lapse_counts
 
 
@@ -10,11 +11,14 @@ def main():
     config = load_config()
     paths = config["paths"]
     lapse = config["lapse"]
+    manifest = build_manifest(paths["raw_data"], paths["manifest"])
+    print(f"Manifest contains {len(manifest)} source file(s).")
+
     summary = ingest_all(
         paths["raw_data"], paths["processed"],
         allow_duplicate_policy_month=config["processing"]["allow_duplicate_policy_month"],
     )
-    print(f"Ingested {len(summary)} monthly source file(s).")
+    print(summary[["source_file", "status"]].to_string(index=False))
 
     parquet_files = sorted(Path(paths["processed"]).glob("avt_*.parquet"))
     if not parquet_files:
@@ -28,9 +32,7 @@ def main():
         history, Path(paths["outputs"]) / "quarterly",
         lapse["exposure_method"], lapse["lapsed_statuses"], lapse["active_statuses"],
     )
-    segment_lapse_counts(
-        history, Path(paths["outputs"]) / "segments", lapse["lapsed_statuses"]
-    )
+    segment_lapse_counts(history, Path(paths["outputs"]) / "segments", lapse["lapsed_statuses"])
     print(f"Created {len(quarterly)} quarterly report row(s).")
     print(f"Outputs saved under {paths['outputs']}/")
 
