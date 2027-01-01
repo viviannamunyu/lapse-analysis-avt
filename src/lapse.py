@@ -1,8 +1,8 @@
 """Lapse event and exposure calculations.
 
-Lapse events are inferred from the first observed monthly snapshot where a policy
-has a lapsed status after a prior non-lapsed observation. This is an observed
-transition date, not necessarily the contractual lapse date.
+A lapse event is the first observed transition into a lapsed status after a
+previous non-lapsed monthly observation. The event month is the first valuation
+date showing lapsed status; it is not a contractual lapse date.
 """
 import pandas as pd
 
@@ -12,8 +12,10 @@ def identify_lapse_events(history: pd.DataFrame, lapsed_statuses=("LAPSED",)):
     data["is_lapsed"] = data["Policy Status"].astype(str).str.upper().isin(
         [s.upper() for s in lapsed_statuses]
     )
-    previous = data.groupby("Policy Number")["is_lapsed"].shift(fill_value=False)
-    first_observed_lapse = data["is_lapsed"] & ~previous
+    grouped = data.groupby("Policy Number")["is_lapsed"]
+    previous = grouped.shift(1)
+    has_previous = data.groupby("Policy Number").cumcount().gt(0)
+    first_observed_lapse = data["is_lapsed"] & has_previous & ~previous.fillna(False)
     events = data.loc[first_observed_lapse].copy()
     return events.drop_duplicates("Policy Number", keep="first")
 
@@ -30,15 +32,13 @@ def calculate_period_lapse(history: pd.DataFrame, start, end, exposure_method="a
         raise ValueError("No observations available up to the reporting period end")
 
     events = identify_lapse_events(data, lapsed_statuses)
-    period_events = events[
-        events["Valuation Date"].between(start, end, inclusive="both")
-    ]
+    period_events = events[events["Valuation Date"].between(start, end, inclusive="both")]
     numerator = period_events["Policy Number"].nunique()
 
     snapshots_at_start = data[data["Valuation Date"] <= start].sort_values("Valuation Date")
     if exposure_method == "active_at_period_start":
         if snapshots_at_start.empty:
-            raise ValueError("No snapshot on or before period start; cannot calculate opening exposure")
+            raise ValueError("No snapshot on or before period start; opening exposure is unknown")
         opening = snapshots_at_start.groupby("Policy Number", as_index=False).tail(1)
         exposed = opening[
             opening["Policy Status"].astype(str).str.upper().isin(
@@ -58,11 +58,6 @@ def calculate_period_lapse(history: pd.DataFrame, start, end, exposure_method="a
         raise ValueError(f"Unsupported exposure method: {exposure_method}")
 
     rate = (100.0 * numerator / exposed) if exposed else float("nan")
-    return {
-        "period_start": start.date().isoformat(),
-        "period_end": end.date().isoformat(),
-        "lapsed_policies": int(numerator),
-        "exposed_policies": int(exposed),
-        "lapse_rate_pct": rate,
-        "exposure_method": exposure_method,
-    }
+    return {"period_start": start.date().isoformat(), "period_end": end.date().isoformat(),
+            "lapsed_policies": int(numerator), "exposed_policies": int(exposed),
+            "lapse_rate_pct": rate, "exposure_method": exposure_method}
