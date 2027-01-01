@@ -1,4 +1,4 @@
-"""Quarterly and annual reporting tables and charts."""
+"""Quarterly and segment reporting tables and charts."""
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -12,16 +12,22 @@ def quarterly_report(history, output_dir, exposure_method, lapsed_statuses=("LAP
     dates = pd.to_datetime(history["Valuation Date"])
     first, last = dates.min(), dates.max()
     quarters = pd.period_range(first.to_period("Q"), last.to_period("Q"), freq="Q")
-    rows = []
+    rows, skipped = [], []
     for quarter in quarters:
         start, end = quarter.start_time, quarter.end_time.normalize()
         if end > last:
             continue
-        rows.append(calculate_period_lapse(
-            history, start, end, exposure_method, lapsed_statuses, active_statuses
-        ))
+        try:
+            rows.append(calculate_period_lapse(
+                history, start, end, exposure_method, lapsed_statuses, active_statuses
+            ))
+        except ValueError as exc:
+            skipped.append({"quarter": str(quarter), "reason": str(exc)})
     result = pd.DataFrame(rows)
     result.to_csv(output / "quarterly_lapse_summary.csv", index=False)
+    pd.DataFrame(skipped, columns=["quarter", "reason"]).to_csv(
+        output / "quarters_skipped.csv", index=False
+    )
     if not result.empty:
         ax = result.plot(x="period_end", y="lapse_rate_pct", marker="o", legend=False,
                          title="Quarterly lapse rate")
