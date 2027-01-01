@@ -66,8 +66,11 @@ outputs/      Generated reports (not committed)
 .github/      Continuous integration workflow
 ```
 
+## Sample workbook profile
+The reviewed sample workbook has 12,000 unique policies, all valued at 31 December 2026. Its policy-level records reconcile to the Portfolio_Summary counts. It also contains five useful additional fields: Currency, Exposure Days, Exposure Years, Days Past Due and Actuarial Reserve (KES). See [sample workbook profile](docs/sample_workbook_profile.md). Because it is one monthly snapshot only, it cannot establish new lapse events or produce a genuine quarterly/10-year trend.
+
 ## Tests
-Run `pytest -q`. GitHub Actions also runs tests on pushes and pull requests.
+Run `pytest -q`. GitHub Actions also runs tests on pushes and pull requests. `pytest.ini` configures the repository root on the Python import path.
 
 ## Limitations
 Current event logic counts only the first observed lapse per policy over the supplied history. Reinstatement followed by a second lapse is not treated as a new episode. Event dates are monthly observations rather than exact contractual lapse dates. Review skipped quarters and validation issues before relying on results.
