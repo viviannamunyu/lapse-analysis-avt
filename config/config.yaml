@@ -32,7 +32,7 @@ lapse:
   active_statuses: ["ACTIVE"]
   # PROVISIONAL: confirm the denominator definition with the actuarial/reporting team.
   # Supported: active_at_period_start, premium_due_in_period
-  exposure_method: "active_at_period_start"
+  exposure_method: "premium_due_in_period"
   # A policy is counted as a new lapse only on its first observed transition
   # into a configured lapsed status. Monthly snapshots must be complete.
   infer_lapse_from_status_transition: true
