@@ -46,14 +46,18 @@ def calculate_period_lapse(history: pd.DataFrame, start, end, exposure_method="a
             )
         ]["Policy Number"].nunique()
     elif exposure_method == "premium_due_in_period":
-        latest = data.sort_values("Valuation Date").groupby("Policy Number", as_index=False).tail(1)
-        due = pd.to_datetime(latest["Premium Due Date"], errors="coerce")
-        eligible = latest[due.between(start, end, inclusive="both")]
-        exposed = eligible[
-            eligible["Policy Status"].astype(str).str.upper().isin(
+        # Include a policy if at least one observed record during the quarter
+        # shows it Active with a premium due in the quarter. This preserves
+        # exposure for policies that subsequently lapse before quarter-end.
+        in_period = data[data["Valuation Date"].between(start, end, inclusive="both")].copy()
+        due = pd.to_datetime(in_period["Premium Due Date"], errors="coerce")
+        eligible = in_period[
+            due.between(start, end, inclusive="both")
+            & in_period["Policy Status"].astype(str).str.upper().isin(
                 [s.upper() for s in active_statuses]
             )
-        ]["Policy Number"].nunique()
+        ]
+        exposed = eligible["Policy Number"].nunique()
     else:
         raise ValueError(f"Unsupported exposure method: {exposure_method}")
 
