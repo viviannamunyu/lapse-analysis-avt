@@ -3,13 +3,12 @@
 ## Lapse event
 A lapse is inferred when a policy moves from a non-lapsed status in one monthly observation to a configured lapsed status in a later observation. Only the first observed transition per policy is counted. The event date is the first valuation date showing Lapsed, not necessarily the exact contractual lapse date. Policies already Lapsed in the first available snapshot cannot be identified as new lapse events.
 
-## Exposure denominator — confirmation required
-Two operational methods are implemented in `config/config.yaml`:
+## Exposure denominator — selected provisional method
+The configured method is `premium_due_in_period`: count each unique policy when at least one monthly observation during the reporting quarter shows that it was Active and its Premium Due Date fell within that quarter.
 
-- `active_at_period_start`: unique policies active in the latest snapshot on or before the reporting period start.
-- `premium_due_in_period`: unique policies with a premium due date within the period and Active status in the latest observation by period end.
+A policy that is observed Active with a premium due during the quarter remains in the denominator even if it subsequently lapses later in the same quarter. This avoids excluding policies from exposure solely because the later lapse has changed their status by quarter-end.
 
-These are not a substitute for the insurer's approved actuarial definition. Confirm grace periods, cancellations, maturity, reinstatements, paid-up policies, premium holidays and single-premium contracts with the actuarial owner. A quarter is omitted when opening exposure cannot be established from available snapshots.
+This is an operational interpretation of the selected definition. Confirm with the actuarial owner how to treat grace periods, cancellations, maturity, reinstatements, paid-up policies, premium holidays, single-premium contracts and policies whose due date changes between monthly valuations. The data must contain sufficiently frequent and complete snapshots to identify eligibility.
 
 ## Rate
 Lapse rate (%) = newly lapsed policies / exposed policies × 100.
