@@ -27,11 +27,7 @@ Policy Number; Product Type; Policy Start Date; Policy End Date; Valuation Date;
 
 A new lapse is inferred when a policy changes from a non-lapsed status to `Lapsed` between observed monthly snapshots. The first valuation date showing Lapsed is used as the observed event date. Policies already lapsed in the first available snapshot cannot be identified as new lapse events.
 
-Configure the denominator in `config/config.yaml`:
-- `active_at_period_start`: active policies in the latest snapshot on or before the period start.
-- `premium_due_in_period`: policies with a premium due in the period and Active status in the latest observation by period end.
-
-Neither method should be treated as approved until the actuarial owner confirms grace-period, cancellation, maturity, reinstatement, paid-up and premium-holiday rules. See [methodology](docs/methodology.md).
+The configured denominator is `premium_due_in_period`: count a policy when an observation during the quarter shows it Active with a Premium Due Date in that quarter. A policy remains in the denominator if it subsequently lapses later in the quarter. This is a provisional operational interpretation and should be confirmed against the insurer's actuarial rules, including grace periods, cancellations, maturity, reinstatements and premium holidays. See [methodology](docs/methodology.md).
 
 ## Quick start
 ```bash
