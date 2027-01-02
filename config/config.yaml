@@ -1,0 +1,46 @@
+project:
+  name: "AVT Lapse Analysis Automation"
+  reporting_currency: "KES"
+  date_format: "auto"
+
+paths:
+  raw_data: "data/raw"
+  manifest: "data/manifest/avt_manifest.csv"
+  processed: "data/processed"
+  outputs: "outputs"
+
+columns:
+  policy_number: "Policy Number"
+  product_type: "Product Type"
+  policy_start_date: "Policy Start Date"
+  policy_end_date: "Policy End Date"
+  valuation_date: "Valuation Date"
+  policy_status: "Policy Status"
+  sum_assured: "Sum Assured"
+  annual_premium: "Annual Premium"
+  premium_frequency: "Premium Frequency"
+  premium_due_date: "Premium Due Date"
+  last_premium_paid_date: "Last Premium Paid Date"
+  outstanding_premium: "Outstanding Premium"
+  policy_duration: "Policy Duration"
+  customer_age: "Customer Age"
+  gender: "Gender"
+  agent_broker: "Agent/Broker"
+
+lapse:
+  lapsed_statuses: ["LAPSED"]
+  active_statuses: ["ACTIVE"]
+  # PROVISIONAL: confirm the denominator definition with the actuarial/reporting team.
+  # Supported: active_at_period_start, premium_due_in_period
+  exposure_method: "premium_due_in_period"
+  # A policy is counted as a new lapse only on its first observed transition
+  # into a configured lapsed status. Monthly snapshots must be complete.
+  infer_lapse_from_status_transition: true
+
+processing:
+  # Monthly source files are retained separately; canonical snapshots are stored as Parquet.
+  parquet_partitioning: ["valuation_year", "valuation_month"]
+  reject_unknown_statuses: false
+  allow_duplicate_policy_month: false
+  # Set true only if source files are known to be full monthly snapshots.
+  monthly_files_are_snapshots: true
